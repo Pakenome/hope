@@ -1,0 +1,61 @@
+<style>
+  .lrow { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:26px; background:#f7f7f4; border-radius:12px; padding:20px 14px }
+  .mini { display:flex; align-items:center; gap:7px; background:#f7f7f4; border:1px solid #e2e2dc; border-radius:10px; padding:8px 12px; margin:0; width:max-content; font:800 22px ui-sans-serif,system-ui,sans-serif; letter-spacing:-.03em; color:#111 }
+  .mini small { font:600 9px ui-monospace,monospace; color:#999; letter-spacing:.1em; margin-left:10px }
+</style>
+
+<h2>Limão novo</h2>
+<p class="subtitle">Os três seguem o traço preto com amarelo chapado que você escolheu, mas agora com forma de limão de verdade: as pontinhas, o volume com uma sombra chapada, o brilho e a folha com nervura. O cortado tem gomos arredondados, a parte branca e sementes. Embaixo de cada um tem o tamanho real que ele fica no plugin.</p>
+
+<div class="cards" style="grid-template-columns:1fr;display:grid;gap:16px">
+  <div class="card" data-choice="limao-v2-verde" onclick="toggleSelect(this)">
+    <div class="card-image" style="display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:10px;padding:10px"><div class="lrow" id="a"></div><div class="mini" id="am"></div></div>
+    <div class="card-body"><h3>A · Folha verde</h3><p>O mais "limão": amarelo com folha verde, com o mesmo contorno preto.</p></div>
+  </div>
+  <div class="card" data-choice="limao-v2-preto" onclick="toggleSelect(this)">
+    <div class="card-image" style="display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:10px;padding:10px"><div class="lrow" id="b"></div><div class="mini" id="bm"></div></div>
+    <div class="card-body"><h3>B · Folha preta</h3><p>Só preto, branco e amarelo. Fica mais gráfico e combina com os knobs pretos.</p></div>
+  </div>
+  <div class="card" data-choice="limao-v2-azul" onclick="toggleSelect(this)">
+    <div class="card-image" style="display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:10px;padding:10px"><div class="lrow" id="c"></div><div class="mini" id="cm"></div></div>
+    <div class="card-body"><h3>C · Folha azul</h3><p>A folha e as sementes no azul da lua crescente dos knobs. Amarra o limão com o resto do plugin.</p></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const INK='#111', Y='#ffd82a', Y2='#f3bf00', PITH='#fffbea', PULP='#ffe766';
+  function whole(w, leaf, vein){
+    return `<svg width="${w}" height="${w*90/130}" viewBox="0 0 130 90">
+      <g transform="rotate(-8 62 46)">
+        <path d="M8 48 C8 45 10 43 13 42.5 C18 27 37 15 60 15 C82 15 100 25 107 40 C111 40.5 114 42.5 114 45.5 C114 48.5 111 50.5 107.5 51 C101 66 83 77 60 77 C37 77 19 67 13.5 54 C10.5 53.5 8 51 8 48 Z" fill="${Y}"/>
+        <path d="M17 55 C25 67 41 73 60 73 C80 73 96 64 103 51 C92 61 78 66 60 66 C42 66 27 62 17 55 Z" fill="${Y2}"/>
+        <g fill="${Y2}"><circle cx="40" cy="45" r="1.3"/><circle cx="52" cy="38" r="1.1"/><circle cx="70" cy="44" r="1.3"/><circle cx="84" cy="36" r="1.1"/><circle cx="62" cy="54" r="1.2"/><circle cx="88" cy="52" r="1.1"/><circle cx="30" cy="38" r="1"/></g>
+        <path d="M29 33 C36 26 46 22 57 21.5" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="66" cy="21.5" r="2.3" fill="#fff"/>
+        <path d="M8 48 C8 45 10 43 13 42.5 C18 27 37 15 60 15 C82 15 100 25 107 40 C111 40.5 114 42.5 114 45.5 C114 48.5 111 50.5 107.5 51 C101 66 83 77 60 77 C37 77 19 67 13.5 54 C10.5 53.5 8 51 8 48 Z" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M108 41 C106 27 115 15 127 12 C129 26 121 38 108 41 Z" fill="${leaf}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M110 38 C114 30 119 22 124 16" fill="none" stroke="${vein}" stroke-width="2.2" stroke-linecap="round"/>
+      </g></svg>`;
+  }
+  function cut(w, seed){
+    const C=50, seg=9; let s='';
+    const P=(r,a)=>[C+r*Math.cos(a*Math.PI/180), C+r*Math.sin(a*Math.PI/180)];
+    for(let i=0;i<seg;i++){ const a0=i*40-90+3.5, a1=(i+1)*40-90-3.5;
+      const [x0,y0]=P(31,a0),[x1,y1]=P(31,a1),[i0x,i0y]=P(7,a0+9),[i1x,i1y]=P(7,a1-9);
+      s+=`<path d="M${i0x} ${i0y} L${x0} ${y0} A31 31 0 0 1 ${x1} ${y1} L${i1x} ${i1y} Z" fill="${PULP}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+      const [hx,hy]=P(22,(a0+a1)/2-6); s+=`<ellipse cx="${hx}" cy="${hy}" rx="3.2" ry="1.3" transform="rotate(${(a0+a1)/2-6+90} ${hx} ${hy})" fill="#fff" opacity=".9"/>`; }
+    const sd=(a)=>{const [x,y]=P(13,a);return `<ellipse cx="${x}" cy="${y}" rx="2.4" ry="4" transform="rotate(${a+90} ${x} ${y})" fill="${seed}" stroke="${INK}" stroke-width="1.6"/>`};
+    return `<svg width="${w}" height="${w}" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="44" fill="${Y}" stroke="${INK}" stroke-width="4.5"/>
+      <path d="M50 6 A44 44 0 0 1 94 50" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55" transform="rotate(-150 50 50) translate(0 3)"/>
+      <circle cx="50" cy="50" r="37" fill="${PITH}" stroke="${INK}" stroke-width="2.4"/>
+      ${s}${sd(-70)}${sd(130)}
+      <circle cx="50" cy="50" r="3.2" fill="${PITH}" stroke="${INK}" stroke-width="1.6"/></svg>`;
+  }
+  const V={a:['#6cc04a','#d9f2c9','#fffbea'],b:['#111','#fff','#fffbea'],c:['#1f6bff','#cfe0ff','#1f6bff']};
+  for(const k in V){ const [leaf,vein,seed]=V[k];
+    document.getElementById(k).innerHTML=whole(170,leaf,vein)+cut(110,seed);
+    document.getElementById(k+'m').innerHTML=whole(44,leaf,vein)+'hope<small>frente</small>&nbsp;&nbsp;&nbsp;'+cut(32,seed)+'hope<small>atrás</small>'; }
+})();
+</script>

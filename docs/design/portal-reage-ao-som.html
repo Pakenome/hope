@@ -1,0 +1,102 @@
+<style>
+  .front { background:#0b0d12; border-radius:12px; padding:14px; color:#cfd6e4; font-family:ui-monospace,monospace; max-width:380px; margin:0 auto }
+  .front canvas { display:block; width:100%; aspect-ratio:1/1; border-radius:50%; cursor:grab; touch-action:none }
+  .ctl { display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:center; margin:8px 0 14px }
+  .ctl button, .ctl label { background:#161a23; color:#e8ecf4; border:1px solid #2c3445; border-radius:8px; padding:7px 12px; font:600 12px ui-monospace,monospace; cursor:pointer }
+  .ctl button.on { border-color:#b78cff; color:#b78cff }
+  .info { text-align:center; font:11px ui-monospace,monospace; color:#7d889c; margin-top:8px }
+  .info b { color:#e8ecf4 }
+</style>
+
+<h2>Versão leve</h2>
+<p class="subtitle">Agora tem um portal só na tela por vez, desenhado com bem menos esforço: sem brilho borrado, sem gradiente recalculado a cada quadro, e travado em 30 quadros por segundo. Troca entre o 1 e o 2 aqui embaixo e me diz se ainda pesa.</p>
+
+<div class="ctl">
+  <button id="m1" class="on">1 · anéis no líquido</button>
+  <button id="m2">2 · portal com borda</button>
+</div>
+<div class="ctl">
+  <button id="demo">▶ som de exemplo</button>
+  <label>📂 sample seu<input id="file" type="file" accept="audio/*" style="display:none"></label>
+  <button id="stop">■ parar</button>
+</div>
+
+<div class="front">
+  <canvas id="cv" width="300" height="300"></canvas>
+  <div class="info">quadros/s: <b id="fps">–</b> · tempo por quadro: <b id="ms">–</b> ms</div>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  let mode=1; $('m1').onclick=()=>{mode=1;$('m1').classList.add('on');$('m2').classList.remove('on')};
+  $('m2').onclick=()=>{mode=2;$('m2').classList.add('on');$('m1').classList.remove('on')};
+
+  // ---------- audio ----------
+  let ctx, an, src=[], master;
+  const N=48, smooth=new Float32Array(N); let vol=0, bright=.3; const fbuf=new Uint8Array(512);
+  function ensure(){ if(ctx) return; ctx=new AudioContext(); an=ctx.createAnalyser(); an.fftSize=1024; an.smoothingTimeConstant=.8;
+    master=ctx.createGain(); master.gain.value=.5; master.connect(an); an.connect(ctx.destination); }
+  function stop(){ src.forEach(s=>{try{s.stop()}catch(e){}}); src=[]; }
+  $('stop').onclick=stop;
+  $('demo').onclick=()=>{ ensure(); stop(); ctx.resume(); const t0=ctx.currentTime+.05;
+    const filt=ctx.createBiquadFilter(); filt.type='lowpass'; filt.Q.value=6; filt.connect(master);
+    filt.frequency.setValueAtTime(300,t0); for(let i=0;i<8;i++) filt.frequency.linearRampToValueAtTime(i%2?400:3800,t0+i*4+4);
+    const chords=[[57,60,64,67],[53,57,60,64],[55,59,62,67],[52,55,59,64]];
+    chords.concat(chords).forEach((ch,ci)=>ch.forEach(m=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.type='sawtooth';
+      o.frequency.value=440*Math.pow(2,(m-69)/12); const s=t0+ci*4; g.gain.setValueAtTime(0,s); g.gain.linearRampToValueAtTime(.05,s+1.2);
+      g.gain.linearRampToValueAtTime(0,s+4.2); o.connect(g); g.connect(filt); o.start(s); o.stop(s+4.3); src.push(o); }));
+    const mel=[76,79,81,79,76,74,72,74,76,null,79,83,81,null,79,76];
+    mel.concat(mel).forEach((m,i)=>{ if(m==null) return; const o=ctx.createOscillator(), g=ctx.createGain(); o.type='triangle';
+      o.frequency.value=440*Math.pow(2,(m-69)/12); const s=t0+2+i; g.gain.setValueAtTime(0,s); g.gain.linearRampToValueAtTime(.09,s+.02);
+      g.gain.exponentialRampToValueAtTime(.001,s+.9); o.connect(g); g.connect(master); o.start(s); o.stop(s+1); src.push(o); }); };
+  $('file').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; ensure(); stop(); ctx.resume();
+    const s=ctx.createBufferSource(); s.buffer=await ctx.decodeAudioData(await f.arrayBuffer()); s.loop=true; s.connect(master); s.start(); src.push(s); };
+  function analyse(){ if(!an){ vol*=.9; for(let i=0;i<N;i++) smooth[i]*=.9; return; }
+    an.getByteFrequencyData(fbuf); let tot=0, w=0;
+    for(let i=0;i<N;i++){ const lo=Math.floor(1+Math.pow(200,i/N)), hi=Math.max(lo+1,Math.floor(1+Math.pow(200,(i+1)/N))); let m=0;
+      for(let k=lo;k<hi&&k<512;k++) if(fbuf[k]>m) m=fbuf[k]; const v=m/255; smooth[i]+=(v-smooth[i])*.3; tot+=v; w+=v*i; }
+    vol+=(tot/N-vol)*.2; if(tot>.5) bright+=(w/tot/N-bright)*.1; }
+
+  // ---------- sprites pre-renderizados (feitos 1 vez so) ----------
+  function blob(h){ const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d');
+    const gr=g.createRadialGradient(64,64,0,64,64,64); gr.addColorStop(0,`hsla(${h},100%,60%,1)`); gr.addColorStop(1,`hsla(${h},100%,50%,0)`);
+    g.fillStyle=gr; g.fillRect(0,0,128,128); return c; }
+  const dark=[blob(265),blob(290),blob(245)], light=[blob(190),blob(320),blob(170)];
+
+  // ---------- pad X/Y ----------
+  const cv=$('cv'), g=cv.getContext('2d'), W=300, C=150, st={x:.5,y:.5,drag:false};
+  const set=e=>{const b=cv.getBoundingClientRect();let x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;const dx=x-.5,dy=y-.5,d=Math.hypot(dx,dy);if(d>.42){x=.5+dx/d*.42;y=.5+dy/d*.42}st.x=x;st.y=y};
+  cv.onpointerdown=e=>{st.drag=true;cv.setPointerCapture(e.pointerId);set(e)}; cv.onpointermove=e=>{if(st.drag)set(e)}; cv.onpointerup=()=>st.drag=false;
+
+  const P=96, cosT=new Float32Array(P), sinT=new Float32Array(P), specIdx=new Float32Array(P);
+  for(let i=0;i<P;i++){const a=i/P*Math.PI*2-Math.PI/2; cosT[i]=Math.cos(a); sinT[i]=Math.sin(a); let u=i/P; u=u<.5?u*2:(1-u)*2; specIdx[i]=u*(N-1);}
+  const sp=(i,lag)=>{const f=Math.max(0,specIdx[i]-lag), j=f|0, r=f-j; return j>=N-1?smooth[N-1]:smooth[j]*(1-r)+smooth[j+1]*r};
+  function ring(R,amp,lag,ox,oy){ g.beginPath(); for(let i=0;i<P;i++){const r=R+sp(i,lag)*amp; const x=C+ox+r*cosT[i], y=C+oy+r*sinT[i]; i?g.lineTo(x,y):g.moveTo(x,y)} g.closePath(); }
+  function liquid(t,scale,a){ g.globalCompositeOperation='lighter';
+    for(let k=0;k<3;k++){ const ang=t*(.15+k*.07+vol*.3)+k*2.1, rad=(55+st.y*40+vol*90)*scale;
+      const x=C+(st.x*W-C)*.5+Math.cos(ang)*rad*.5, y=C+(st.y*W-C)*.5+Math.sin(ang*1.3)*rad*.5, s=rad*2;
+      g.globalAlpha=a*(.35+vol*1.6)*(1-bright); g.drawImage(dark[k],x-rad,y-rad,s,s);
+      g.globalAlpha=a*(.35+vol*1.6)*bright;     g.drawImage(light[k],x-rad,y-rad,s,s); }
+    g.globalAlpha=1; g.globalCompositeOperation='source-over'; }
+  function puck(col){ g.beginPath(); g.arc(st.x*W,st.y*W,8,0,7); g.fillStyle='#fff'; g.fill(); g.beginPath(); g.arc(st.x*W,st.y*W,13,0,7); g.strokeStyle=col; g.lineWidth=1.5; g.stroke(); }
+
+  let last=0, frames=0, acc=0, fpsT=0;
+  function frame(ms){ requestAnimationFrame(frame); if(ms-last<33) return; last=ms; const t0=performance.now(), t=ms/1000;
+    analyse(); const hue=(190+bright*160)|0, ox=(st.x-.5)*14, oy=(st.y-.5)*14;
+    g.fillStyle='#06070b'; g.fillRect(0,0,W,W);
+    if(mode===1){ liquid(t,1.1,.5);
+      for(let k=0;k<6;k++){ ring(38+k*17+vol*10,14+st.y*30,k,ox*k/6,oy*k/6); g.strokeStyle=`hsla(${hue-k*12},100%,${62+k*3}%,${.9-k*.12})`; g.lineWidth=1.3; g.stroke(); }
+    } else {
+      g.save(); g.beginPath(); g.arc(C,C,108+vol*8,0,7); g.clip(); g.fillStyle='#0a0614'; g.fillRect(0,0,W,W); liquid(t,.9,.9); g.restore();
+      ring(110+vol*8,10+st.y*24,0,0,0); g.strokeStyle=`hsla(${hue+70},100%,70%,.25)`; g.lineWidth=10; g.stroke(); // brilho barato
+      g.strokeStyle=`hsla(${hue+70},100%,75%,.95)`; g.lineWidth=3.5; g.stroke();
+      ring(122+vol*9,8+st.y*14,3,ox,oy); g.strokeStyle=`hsla(${hue},100%,65%,.5)`; g.lineWidth=1.2; g.stroke();
+      ring(132+vol*10,5+st.y*10,6,ox*1.5,oy*1.5); g.strokeStyle=`hsla(${hue+120},100%,65%,.3)`; g.lineWidth=1; g.stroke();
+    }
+    puck(mode===1?'#4fd8ff':'#b78cff');
+    acc+=performance.now()-t0; frames++; if(ms-fpsT>1000){ $('fps').textContent=frames; $('ms').textContent=(acc/frames).toFixed(1); frames=0; acc=0; fpsT=ms; }
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
