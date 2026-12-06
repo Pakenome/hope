@@ -79,47 +79,313 @@ pub enum PatchError {
     BadData,
 }
 
+
+/// Número de macros (M1–M8).
+pub const MAX_MACROS: u8 = 8;
+
+/// Posições padrão de ENTRADA e SAÍDA (iguais às dos presets do protótipo).
+const INPUT_POS: (f32, f32) = (115.0, 0.0);
+const OUTPUT_POS: (f32, f32) = (115.0, 340.0);
+
+fn clamp01(v: f32) -> f32 {
+    if v.is_finite() {
+        v.clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
 impl Patch {
+    /// Patch vazio: só ENTRADA e SAÍDA, sem cabos.
+    pub fn new(name: impl Into<String>) -> Patch {
+        let mut p = Patch {
+            name: name.into(),
+            version: PATCH_VERSION,
+            modules: Vec::new(),
+            cables: Vec::new(),
+            mods: Vec::new(),
+            links: Vec::new(),
+            xy: (0.5, 0.5),
+            vintage: false,
+            next_id: 1,
+        };
+        p.push_module(ModuleKind::Input, INPUT_POS, None);
+        p.push_module(ModuleKind::Output, OUTPUT_POS, None);
+        p
+    }
+
+    /// Cria a caixa sem checar as regras (uso interno: `new` e presets).
+    pub(crate) fn push_module(&mut self, kind: ModuleKind, pos: (f32, f32), values: Option<Vec<f32>>) -> ModuleId {
+        let id = ModuleId(self.next_id);
+        self.next_id += 1;
+        let values = values.unwrap_or_else(|| kind.knobs().iter().map(|k| k.default).collect());
+        debug_assert_eq!(values.len(), kind.knobs().len());
+        self.modules.push(Module { id, kind, pos, values });
+        id
+    }
+
     pub fn module(&self, id: ModuleId) -> Option<&Module> {
         self.modules.iter().find(|m| m.id == id)
     }
-    pub fn add_module(&mut self, _kind: ModuleKind, _pos: (f32, f32)) -> Result<ModuleId, PatchError> {
-        todo!("Tarefa 7")
+    pub fn module_mut(&mut self, id: ModuleId) -> Option<&mut Module> {
+        self.modules.iter_mut().find(|m| m.id == id)
     }
-    pub fn remove_module(&mut self, _id: ModuleId) -> Result<(), PatchError> {
-        todo!("Tarefa 7")
+    pub fn input_id(&self) -> Option<ModuleId> {
+        self.modules.iter().find(|m| m.kind == ModuleKind::Input).map(|m| m.id)
     }
-    pub fn connect(&mut self, _from: ModuleId, _to: ModuleId) -> Result<(), PatchError> {
-        todo!("Tarefa 7")
+    pub fn output_id(&self) -> Option<ModuleId> {
+        self.modules.iter().find(|m| m.kind == ModuleKind::Output).map(|m| m.id)
     }
-    pub fn disconnect(&mut self, _index: usize) {
-        todo!("Tarefa 7")
+    /// CAPTURAR e VINTAGE da frente ficam apagados quando isto é falso.
+    pub fn has_resample(&self) -> bool {
+        self.modules.iter().any(|m| m.kind == ModuleKind::Resample)
     }
-    pub fn connect_mod(&mut self, _src: ModuleId, _dst: ModuleId, _knob: u8) -> Result<(), PatchError> {
-        todo!("Tarefa 7")
+    /// A ligação X/Y/macro de um knob, se houver.
+    pub fn link_of(&self, dst: ModuleId, knob: u8) -> Option<&Link> {
+        self.links.iter().find(|l| l.dst == dst && l.knob == knob)
     }
-    pub fn disconnect_mod(&mut self, _index: usize) {
-        todo!("Tarefa 7")
+    /// `true` se o som de `from` chega a `to` seguindo os cabos (inclui `from == to`).
+    pub fn reaches(&self, from: ModuleId, to: ModuleId) -> bool {
+        let mut stack = vec![from];
+        let mut seen: Vec<ModuleId> = Vec::new();
+        while let Some(n) = stack.pop() {
+            if n == to {
+                return true;
+            }
+            if seen.contains(&n) {
+                continue;
+            }
+            seen.push(n);
+            stack.extend(self.cables.iter().filter(|c| c.from == n).map(|c| c.to));
+        }
+        false
     }
-    /// Substitui um link existente no mesmo knob.
-    pub fn link(&mut self, _source: LinkSource, _dst: ModuleId, _knob: u8) {
-        todo!("Tarefa 7")
+
+    pub fn add_module(&mut self, kind: ModuleKind, pos: (f32, f32)) -> Result<ModuleId, PatchError> {
+        if !kind.removable() && self.modules.iter().any(|m| m.kind == kind) {
+            return Err(PatchError::Duplicate);
+        }
+        if self.modules.len() >= MAX_MODULES {
+            return Err(PatchError::TooManyModules);
+        }
+        Ok(self.push_module(kind, pos, None))
     }
-    pub fn unlink(&mut self, _dst: ModuleId, _knob: u8) {
-        todo!("Tarefa 7")
+
+    /// Também apaga os cabos, cabos de modulação e ligações da caixa.
+    pub fn remove_module(&mut self, id: ModuleId) -> Result<(), PatchError> {
+        let m = self.module(id).ok_or(PatchError::NoSuchModule)?;
+        if !m.kind.removable() {
+            return Err(PatchError::NotRemovable);
+        }
+        self.modules.retain(|m| m.id != id);
+        self.cables.retain(|c| c.from != id && c.to != id);
+        self.mods.retain(|c| c.src != id && c.dst != id);
+        self.links.retain(|l| l.dst != id);
+        Ok(())
     }
-    /// clamp 0..1
-    pub fn set_value(&mut self, _id: ModuleId, _knob: u8, _v: f32) {
-        todo!("Tarefa 7")
+
+    /// Cabo de som da saída de `from` para a entrada de `to`.
+    pub fn connect(&mut self, from: ModuleId, to: ModuleId) -> Result<(), PatchError> {
+        let a = self.module(from).ok_or(PatchError::NoSuchModule)?.kind;
+        let b = self.module(to).ok_or(PatchError::NoSuchModule)?.kind;
+        if !a.has_audio_out() || !b.has_audio_in() {
+            return Err(PatchError::IncompatiblePorts);
+        }
+        if from == to {
+            return Err(PatchError::WouldLoop);
+        }
+        if self.cables.iter().any(|c| c.from == from && c.to == to) {
+            return Err(PatchError::Duplicate);
+        }
+        if self.reaches(to, from) {
+            return Err(PatchError::WouldLoop);
+        }
+        self.cables.push(Cable { from, to });
+        Ok(())
     }
+
+    /// Índice fora do intervalo: nada acontece.
+    pub fn disconnect(&mut self, index: usize) {
+        if index < self.cables.len() {
+            self.cables.remove(index);
+        }
+    }
+
+    /// Cabo de modulação de um LFO/Segue Volume até um knob de uma caixa de som. `amount` = 0.5.
+    pub fn connect_mod(&mut self, src: ModuleId, dst: ModuleId, knob: u8) -> Result<(), PatchError> {
+        let a = self.module(src).ok_or(PatchError::NoSuchModule)?.kind;
+        let b = self.module(dst).ok_or(PatchError::NoSuchModule)?.kind;
+        if !a.is_mod_source() || b.is_mod_source() || knob as usize >= b.knobs().len() {
+            return Err(PatchError::IncompatiblePorts);
+        }
+        if self.mods.iter().any(|m| m.src == src && m.dst == dst && m.knob == knob) {
+            return Err(PatchError::Duplicate);
+        }
+        self.mods.push(ModCable { src, dst, knob, amount: 0.5 });
+        Ok(())
+    }
+
+    /// Índice fora do intervalo: nada acontece.
+    pub fn disconnect_mod(&mut self, index: usize) {
+        if index < self.mods.len() {
+            self.mods.remove(index);
+        }
+    }
+
+    /// "Quanto" de um cabo de modulação, clamp -1..1. Índice inválido ou NaN: nada acontece.
+    pub fn set_mod_amount(&mut self, index: usize, amount: f32) {
+        if let (Some(m), true) = (self.mods.get_mut(index), amount.is_finite()) {
+            m.amount = amount.clamp(-1.0, 1.0);
+        }
+    }
+
+    /// Substitui um link existente no mesmo knob. Faixa padrão: 0..1.
+    /// Caixa/knob inexistente ou `Macro(>=8)`: nada acontece.
+    pub fn link(&mut self, source: LinkSource, dst: ModuleId, knob: u8) {
+        if let LinkSource::Macro(i) = source {
+            if i >= MAX_MACROS {
+                return;
+            }
+        }
+        let Some(m) = self.module(dst) else { return };
+        if knob as usize >= m.kind.knobs().len() {
+            return;
+        }
+        self.unlink(dst, knob);
+        self.links.push(Link { source, dst, knob, min: 0.0, max: 1.0 });
+    }
+
+    pub fn unlink(&mut self, dst: ModuleId, knob: u8) {
+        self.links.retain(|l| !(l.dst == dst && l.knob == knob));
+    }
+
+    /// Faixa mín–máx da ligação de um knob (clamp 0..1). Sem ligação: nada acontece.
+    pub fn set_link_range(&mut self, dst: ModuleId, knob: u8, min: f32, max: f32) {
+        if let Some(l) = self.links.iter_mut().find(|l| l.dst == dst && l.knob == knob) {
+            l.min = clamp01(min);
+            l.max = clamp01(max);
+        }
+    }
+
+    /// clamp 0..1. NaN vira 0. Caixa/knob inexistente: nada acontece.
+    pub fn set_value(&mut self, id: ModuleId, knob: u8, v: f32) {
+        if let Some(slot) = self.module_mut(id).and_then(|m| m.values.get_mut(knob as usize)) {
+            *slot = clamp01(v);
+        }
+    }
+
+    /// Valor padrão de um knob (o que os dois cliques restauram na parte de trás).
+    pub fn default_value(&self, id: ModuleId, knob: u8) -> Option<f32> {
+        self.module(id).and_then(|m| m.kind.knobs().get(knob as usize)).map(|k| k.default)
+    }
+
+    /// Confere as regras do patch (caixas, cabos, modulação, ligações). Não altera nada.
+    pub fn validate(&self) -> Result<(), PatchError> {
+        if self.modules.len() > MAX_MODULES {
+            return Err(PatchError::TooManyModules);
+        }
+        for (i, m) in self.modules.iter().enumerate() {
+            if self.modules[..i].iter().any(|o| o.id == m.id) {
+                return Err(PatchError::Duplicate);
+            }
+            if m.values.len() != m.kind.knobs().len() {
+                return Err(PatchError::BadData);
+            }
+            if m.id.0 >= self.next_id {
+                return Err(PatchError::BadData);
+            }
+        }
+        for kind in [ModuleKind::Input, ModuleKind::Output] {
+            if self.modules.iter().filter(|m| m.kind == kind).count() != 1 {
+                return Err(PatchError::BadData);
+            }
+        }
+        for (i, c) in self.cables.iter().enumerate() {
+            let a = self.module(c.from).ok_or(PatchError::NoSuchModule)?.kind;
+            let b = self.module(c.to).ok_or(PatchError::NoSuchModule)?.kind;
+            if !a.has_audio_out() || !b.has_audio_in() {
+                return Err(PatchError::IncompatiblePorts);
+            }
+            if self.cables[..i].contains(c) {
+                return Err(PatchError::Duplicate);
+            }
+            if c.from == c.to {
+                return Err(PatchError::WouldLoop);
+            }
+        }
+        // ciclo: algum cabo cujo destino volta à origem
+        for c in &self.cables {
+            let mut without = self.clone();
+            without.cables.retain(|x| x != c);
+            if without.reaches(c.to, c.from) {
+                return Err(PatchError::WouldLoop);
+            }
+        }
+        for (i, m) in self.mods.iter().enumerate() {
+            let a = self.module(m.src).ok_or(PatchError::NoSuchModule)?.kind;
+            let b = self.module(m.dst).ok_or(PatchError::NoSuchModule)?.kind;
+            if !a.is_mod_source() || b.is_mod_source() || m.knob as usize >= b.knobs().len() {
+                return Err(PatchError::IncompatiblePorts);
+            }
+            if self.mods[..i].iter().any(|o| o.src == m.src && o.dst == m.dst && o.knob == m.knob) {
+                return Err(PatchError::Duplicate);
+            }
+        }
+        for (i, l) in self.links.iter().enumerate() {
+            let b = self.module(l.dst).ok_or(PatchError::NoSuchModule)?.kind;
+            if l.knob as usize >= b.knobs().len() {
+                return Err(PatchError::IncompatiblePorts);
+            }
+            if matches!(l.source, LinkSource::Macro(k) if k >= MAX_MACROS) {
+                return Err(PatchError::BadData);
+            }
+            if self.links[..i].iter().any(|o| o.dst == l.dst && o.knob == l.knob) {
+                return Err(PatchError::Duplicate);
+            }
+        }
+        Ok(())
+    }
+
+    /// Corrige números fora da faixa (valores, amounts, faixas, X/Y) e o `next_id`.
+    fn sanitize(&mut self) {
+        for m in &mut self.modules {
+            let fix = |v: f32| if v.is_finite() { v } else { 0.0 };
+            m.pos = (fix(m.pos.0), fix(m.pos.1));
+            for v in &mut m.values {
+                *v = clamp01(*v);
+            }
+        }
+        for m in &mut self.mods {
+            m.amount = if m.amount.is_finite() { m.amount.clamp(-1.0, 1.0) } else { 0.5 };
+        }
+        for l in &mut self.links {
+            l.min = clamp01(l.min);
+            l.max = clamp01(l.max);
+        }
+        self.xy = (clamp01(self.xy.0), clamp01(self.xy.1));
+        let max_id = self.modules.iter().map(|m| m.id.0).max().unwrap_or(0);
+        self.next_id = self.next_id.max(max_id.saturating_add(1));
+    }
+
     pub fn to_json(&self) -> String {
-        todo!("Tarefa 7")
+        serde_json::to_string(self).expect("Patch sempre serializa")
     }
-    pub fn from_json(_s: &str) -> Result<Patch, PatchError> {
-        todo!("Tarefa 7")
+
+    /// JSON inválido, versão diferente de `PATCH_VERSION` ou patch que quebra as regras → `BadData`.
+    /// Números fora da faixa são corrigidos em vez de rejeitados.
+    pub fn from_json(s: &str) -> Result<Patch, PatchError> {
+        let v: serde_json::Value = serde_json::from_str(s).map_err(|_| PatchError::BadData)?;
+        if v.get("version").and_then(|x| x.as_u64()) != Some(PATCH_VERSION as u64) {
+            return Err(PatchError::BadData);
+        }
+        let mut p: Patch = serde_json::from_value(v).map_err(|_| PatchError::BadData)?;
+        p.sanitize();
+        p.validate().map_err(|_| PatchError::BadData)?;
+        Ok(p)
     }
+
     /// JSON corrompido ou versão desconhecida → `presets::neblina()`.
-    pub fn from_json_or_default(_s: &str) -> Patch {
-        todo!("Tarefa 7")
+    pub fn from_json_or_default(s: &str) -> Patch {
+        Patch::from_json(s).unwrap_or_else(|_| crate::presets::neblina())
     }
 }
