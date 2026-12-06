@@ -1,10 +1,21 @@
-# 🍋 hope
+<p align="center">
+  <img src="docs/img/hope.png" width="720" alt="hope: à esquerda a frente, com o portal animado, o X/Y e os knobs; à direita a parte de trás, com as caixas ligadas por cabos">
+</p>
 
-*made by Pakenome*
+<h1 align="center">🍋 hope</h1>
 
-**hope** é um plugin de efeito para **FL Studio** (e qualquer DAW com VST3 ou CLAP) que **reamostra** o seu som: ele captura o áudio que passa e o transforma com **granular, chorus, delay e reverb**, ligados por **cabos** que você monta como quiser, no estilo de um modular.
+<p align="center"><i>made by Pakenome</i></p>
 
-> ⚠️ **Em construção.** A versão atual só confirma que o plugin carrega. Ainda não muda o som. Veja o [andamento](#andamento) abaixo.
+<p align="center">
+  Um plugin de efeito que <b>reamostra</b> o seu som: captura, congela e transforma com<br>
+  <b>granular · chorus · delay · reverb</b>, ligados por cabos que você monta como quiser.
+</p>
+
+<p align="center">
+  <b>VST3</b> · <b>CLAP</b> · <b>Standalone</b> &nbsp;|&nbsp; FL Studio · Carla · Bitwig · Reaper · VCV Rack (via JACK)
+</p>
+
+<p align="center"><sub>⚠️ Em construção. A imagem acima é a prévia do visual, e a versão atual ainda não muda o som. Veja o <a href="#andamento">andamento</a>.</sub></p>
 
 ---
 

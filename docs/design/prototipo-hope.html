@@ -89,9 +89,36 @@ const BLUE='#1f6bff', $=id=>document.getElementById(id), st=$('st'), tip=$('tip'
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 // ---------------- icones ----------------
-const lemonWhole=`<svg width="44" height="33" viewBox="0 0 120 90"><path d="M8 50 C6 47 8 44 12 43 C18 26 40 14 64 15 C86 16 103 27 109 40 C113 41 116 43 115 46 C114 49 111 50 109 51 C104 68 86 80 62 80 C38 80 20 70 13 57 C10 56 8 53 8 50Z" fill="#ffd82a" stroke="#111" stroke-width="5" stroke-linejoin="round"/><path d="M34 32 q10 -7 22 -8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M78 17 C82 8 92 2 104 4 C100 14 90 20 78 17Z" fill="#fff" stroke="#111" stroke-width="4.5" stroke-linejoin="round"/></svg>`;
-let ls=''; for(let i=0;i<8;i++){const a=i/8*Math.PI*2; ls+=`<line x1="45" y1="45" x2="${45+30*Math.cos(a)}" y2="${45+30*Math.sin(a)}" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>`}
-const lemonCut=`<svg width="33" height="33" viewBox="0 0 90 90"><circle cx="45" cy="45" r="40" fill="#ffd82a" stroke="#111" stroke-width="5"/><circle cx="45" cy="45" r="30" fill="#fff3a0" stroke="#111" stroke-width="3.5"/>${ls}</svg>`;
+const INK='#111', Y='#ffd82a', Y2='#f3bf00', PITH='#fffbea', PULP='#ffe766';
+  function whole(w, leaf, vein){
+    return `<svg width="${w}" height="${w*90/130}" viewBox="0 0 130 90">
+      <g transform="rotate(-8 62 46)">
+        <path d="M8 48 C8 45 10 43 13 42.5 C18 27 37 15 60 15 C82 15 100 25 107 40 C111 40.5 114 42.5 114 45.5 C114 48.5 111 50.5 107.5 51 C101 66 83 77 60 77 C37 77 19 67 13.5 54 C10.5 53.5 8 51 8 48 Z" fill="${Y}"/>
+        <path d="M17 55 C25 67 41 73 60 73 C80 73 96 64 103 51 C92 61 78 66 60 66 C42 66 27 62 17 55 Z" fill="${Y2}"/>
+        <g fill="${Y2}"><circle cx="40" cy="45" r="1.3"/><circle cx="52" cy="38" r="1.1"/><circle cx="70" cy="44" r="1.3"/><circle cx="84" cy="36" r="1.1"/><circle cx="62" cy="54" r="1.2"/><circle cx="88" cy="52" r="1.1"/><circle cx="30" cy="38" r="1"/></g>
+        <path d="M29 33 C36 26 46 22 57 21.5" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="66" cy="21.5" r="2.3" fill="#fff"/>
+        <path d="M8 48 C8 45 10 43 13 42.5 C18 27 37 15 60 15 C82 15 100 25 107 40 C111 40.5 114 42.5 114 45.5 C114 48.5 111 50.5 107.5 51 C101 66 83 77 60 77 C37 77 19 67 13.5 54 C10.5 53.5 8 51 8 48 Z" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M108 41 C106 27 115 15 127 12 C129 26 121 38 108 41 Z" fill="${leaf}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M110 38 C114 30 119 22 124 16" fill="none" stroke="${vein}" stroke-width="2.2" stroke-linecap="round"/>
+      </g></svg>`;
+  }
+  function cut(w, seed){
+    const C=50, seg=9; let s='';
+    const P=(r,a)=>[C+r*Math.cos(a*Math.PI/180), C+r*Math.sin(a*Math.PI/180)];
+    for(let i=0;i<seg;i++){ const a0=i*40-90+3.5, a1=(i+1)*40-90-3.5;
+      const [x0,y0]=P(31,a0),[x1,y1]=P(31,a1),[i0x,i0y]=P(7,a0+9),[i1x,i1y]=P(7,a1-9);
+      s+=`<path d="M${i0x} ${i0y} L${x0} ${y0} A31 31 0 0 1 ${x1} ${y1} L${i1x} ${i1y} Z" fill="${PULP}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+      const [hx,hy]=P(22,(a0+a1)/2-6); s+=`<ellipse cx="${hx}" cy="${hy}" rx="3.2" ry="1.3" transform="rotate(${(a0+a1)/2-6+90} ${hx} ${hy})" fill="#fff" opacity=".9"/>`; }
+    const sd=(a)=>{const [x,y]=P(13,a);return `<ellipse cx="${x}" cy="${y}" rx="2.4" ry="4" transform="rotate(${a+90} ${x} ${y})" fill="${seed}" stroke="${INK}" stroke-width="1.6"/>`};
+    return `<svg width="${w}" height="${w}" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="44" fill="${Y}" stroke="${INK}" stroke-width="4.5"/>
+      <path d="M50 6 A44 44 0 0 1 94 50" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55" transform="rotate(-150 50 50) translate(0 3)"/>
+      <circle cx="50" cy="50" r="37" fill="${PITH}" stroke="${INK}" stroke-width="2.4"/>
+      ${s}${sd(-70)}${sd(130)}
+      <circle cx="50" cy="50" r="3.2" fill="${PITH}" stroke="${INK}" stroke-width="1.6"/></svg>`;
+  }
+const lemonWhole=whole(46,'#111','#fff'), lemonCut=cut(34,'#fffbea');
 const saveIco=`<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 2h8l3 3v9H2V2z" fill="none" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/><rect x="5" y="2" width="5" height="4" fill="#111"/><rect x="5" y="9" width="6" height="4" rx=".5" fill="none" stroke="${BLUE}" stroke-width="1.3"/></svg>`;
 $('toBack').innerHTML=lemonWhole; $('toFront').innerHTML=lemonCut; $('sv1').innerHTML=$('sv2').innerHTML=saveIco;
 $('toBack').onclick=()=>{st.classList.add('open');hideMenu();fitStage()}; $('toFront').onclick=()=>{st.classList.remove('open');hideMenu();fitStage()};
