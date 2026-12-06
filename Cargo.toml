@@ -1,0 +1,34 @@
+[workspace]
+resolver = "2"
+members = ["crates/hope-dsp", "crates/hope-graph", "crates/hope-ui", "crates/hope", "xtask"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["Pakenome"]
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+hope-dsp = { path = "crates/hope-dsp" }
+hope-graph = { path = "crates/hope-graph" }
+hope-ui = { path = "crates/hope-ui" }
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", features = ["assert_process_allocs"] }
+nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug.git" }
+nih_plug_xtask = { git = "https://github.com/robbert-vdh/nih-plug.git" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rtrb = "0.3"
+realfft = "3"
+hound = "3"
+approx = "0.5"
+dirs = "6"
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2

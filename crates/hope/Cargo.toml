@@ -1,0 +1,24 @@
+[package]
+name = "hope"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[[bin]]
+name = "hope_standalone"
+path = "src/main.rs"
+
+[dependencies]
+nih_plug = { workspace = true, features = ["standalone"] }
+nih_plug_egui = { workspace = true }
+hope-dsp = { workspace = true }
+hope-graph = { workspace = true }
+hope-ui = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+rtrb = { workspace = true }
+dirs = { workspace = true }

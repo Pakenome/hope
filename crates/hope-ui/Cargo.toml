@@ -1,0 +1,16 @@
+[package]
+name = "hope-ui"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+hope-dsp = { workspace = true }
+hope-graph = { workspace = true }
+nih_plug_egui = { workspace = true }
+realfft = { workspace = true }
+rtrb = { workspace = true }
+
+[dev-dependencies]
+approx = { workspace = true }
