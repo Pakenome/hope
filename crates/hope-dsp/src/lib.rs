@@ -44,3 +44,21 @@ pub trait SoundNode: Send {
     /// Processa no lugar (`l`, `r` têm o mesmo tamanho, <= max_block). Não aloca, não trava.
     fn process(&mut self, ctx: &ProcessCtx, knobs: &[f32], l: &mut [f32], r: &mut [f32]);
 }
+
+pub mod chorus;
+pub mod delay;
+pub mod granular;
+pub mod modsrc;
+pub mod resample;
+pub mod reverb;
+pub mod util;
+pub mod vintage;
+
+pub use chorus::Chorus;
+pub use delay::Delay;
+pub use granular::Granular;
+pub use modsrc::{Follower, Lfo};
+pub use resample::Resample;
+pub use reverb::Reverb;
+pub use util::{clean, db_to_gain, enable_ftz, ftz, safety, soft_clip, FtzGuard, Rng, Smoother};
+pub use vintage::Vintage;
