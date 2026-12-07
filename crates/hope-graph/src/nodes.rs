@@ -1,14 +1,6 @@
-//! O ÚNICO lugar que liga `ModuleKind` ao DSP. Para trocar os stand-ins pelas peças do `hope-dsp`,
-//! mude só este arquivo (os `use standin::...` abaixo) e apague `standin.rs`.
-//!
-//! Hoje, TODAS as peças são stand-ins (o `hope-dsp` ainda não tinha nenhuma quando isto foi escrito):
-//! - Granular, Chorus, Delay, Reverb → `standin::Passthrough`
-//! - Resample → `standin::Resample` (loop simples, sem vintage/início/speed)
-//! - LFO → `standin::Lfo`, Segue Volume → `standin::Follower`
-//! - limitador da saída → `standin::soft_clip`
+//! O ÚNICO lugar que liga `ModuleKind` ao DSP do `hope-dsp`.
 
 use crate::kind::ModuleKind;
-use crate::standin;
 use hope_dsp::{CaptureState, ProcessCtx, SoundNode};
 
 /// Uma caixa de som como o motor a enxerga: um `SoundNode` que pode receber o estado do CAPTURAR.
@@ -16,30 +8,40 @@ pub(crate) trait GraphNode: SoundNode {
     fn set_capture(&mut self, _s: CaptureState) {}
 }
 
-// Troca: `impl GraphNode for hope_dsp::Granular {}` etc.
-impl GraphNode for standin::Passthrough {}
+impl GraphNode for hope_dsp::Granular {}
+impl GraphNode for hope_dsp::Chorus {}
+impl GraphNode for hope_dsp::Delay {}
+impl GraphNode for hope_dsp::Reverb {}
 
-// Troca: `impl GraphNode for hope_dsp::Resample { fn set_capture(&mut self, s) { hope_dsp::Resample::set_capture(self, s) } }`
-impl GraphNode for standin::Resample {
+impl GraphNode for hope_dsp::Resample {
     fn set_capture(&mut self, s: CaptureState) {
-        standin::Resample::set_capture(self, s)
+        hope_dsp::Resample::set_capture(self, s)
     }
 }
+
+/// Nó vazio para tipos que nunca viram caixa de som (o motor não os processa).
+struct Silent;
+impl SoundNode for Silent {
+    fn prepare(&mut self, _sr: f32, _max_block: usize) {}
+    fn reset(&mut self) {}
+    fn process(&mut self, _c: &ProcessCtx, _k: &[f32], _l: &mut [f32], _r: &mut [f32]) {}
+}
+impl GraphNode for Silent {}
 
 /// Caixa de som de cada tipo. Input/Output/Lfo/Follow nunca viram nó de som (o motor não chama para eles).
 pub(crate) fn make_node(kind: ModuleKind) -> Box<dyn GraphNode> {
     match kind {
-        ModuleKind::Resample => Box::new(standin::Resample::default()),
-        ModuleKind::Granular => Box::new(standin::Passthrough),
-        ModuleKind::Chorus => Box::new(standin::Passthrough),
-        ModuleKind::Delay => Box::new(standin::Passthrough),
-        ModuleKind::Reverb => Box::new(standin::Passthrough),
-        ModuleKind::Input | ModuleKind::Output | ModuleKind::Lfo | ModuleKind::Follow => Box::new(standin::Passthrough),
+        ModuleKind::Resample => Box::new(hope_dsp::Resample::default()),
+        ModuleKind::Granular => Box::new(hope_dsp::Granular::default()),
+        ModuleKind::Chorus => Box::new(hope_dsp::Chorus::default()),
+        ModuleKind::Delay => Box::new(hope_dsp::Delay::default()),
+        ModuleKind::Reverb => Box::new(hope_dsp::Reverb::default()),
+        ModuleKind::Input | ModuleKind::Output | ModuleKind::Lfo | ModuleKind::Follow => Box::new(Silent),
     }
 }
 
-type LfoImpl = standin::Lfo; // troca: hope_dsp::Lfo
-type FollowerImpl = standin::Follower; // troca: hope_dsp::Follower
+type LfoImpl = hope_dsp::Lfo;
+type FollowerImpl = hope_dsp::Follower;
 
 /// Fonte de modulação (LFO em -1..1, Segue Volume em 0..1).
 pub(crate) enum ModSource {
@@ -86,10 +88,8 @@ impl ModSource {
     }
 }
 
-/// Limitador suave da saída. Troca: `hope_dsp::soft_clip`.
-/// O clamp final garante |y| <= 1 mesmo com erro de arredondamento em f32 (o `hope_dsp::soft_clip`
-/// de 2026-12-06 devolve 1.0000001 perto de |x| = 2.98).
+/// Limitador suave da saída (o clamp é redundante com o `hope_dsp::soft_clip` atual; fica por segurança).
 #[inline]
 pub(crate) fn soft_clip(x: f32) -> f32 {
-    standin::soft_clip(x).clamp(-1.0, 1.0)
+    hope_dsp::soft_clip(x).clamp(-1.0, 1.0)
 }

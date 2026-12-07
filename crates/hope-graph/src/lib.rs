@@ -7,7 +7,6 @@ pub mod msg;
 mod nodes;
 pub mod patch;
 pub mod presets;
-mod standin;
 
 pub use engine::{compile, CompiledPatch, Engine, EngineHandle, CONTROL_BLOCK};
 pub use kind::{KnobSpec, ModuleKind};
