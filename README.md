@@ -15,7 +15,7 @@
   <b>VST3</b> · <b>CLAP</b> · <b>Standalone</b> &nbsp;|&nbsp; FL Studio · Carla · Bitwig · Reaper · VCV Rack (via JACK)
 </p>
 
-<p align="center"><sub>⚠️ Em construção. A imagem acima é a prévia do visual, e a versão atual ainda não muda o som. Veja o <a href="#andamento">andamento</a>.</sub></p>
+<p align="center"><sub>⚠️ Versão de teste. A imagem acima é o protótipo do visual, e a v1 ainda está sendo terminada. Veja o <a href="#andamento">andamento</a>.</sub></p>
 
 ---
 
@@ -112,9 +112,10 @@ cargo test -p hope-ui --release      # tela
 | Design e protótipo | ✅ pronto |
 | Esqueleto (carrega no FL e no Carla, VST3/CLAP, build de Windows) | ✅ pronto |
 | Cabos, presets e motor de tempo real | ✅ pronto, com 40 testes |
-| Efeitos (resample, granular, chorus, delay, reverb, vintage) | 🚧 em andamento |
-| Tela (portal, knobs, cortina, parte de trás) | 🚧 em andamento |
-| Juntar tudo no plugin, 12 presets, validação | ⏳ a fazer |
+| Efeitos (resample, granular, chorus, delay, reverb, vintage) | ✅ pronto, com 41 testes |
+| Tela (portal, knobs, cortina, parte de trás) | ✅ pronto, com 30 testes |
+| Juntar tudo no plugin (parâmetros do FL, estado salvo, presets do usuário) | ✅ pronto, passa no pluginval |
+| Os outros 9 presets, teste de CPU, validação final | ⏳ a fazer |
 
 ---
 
