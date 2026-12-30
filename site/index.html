@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>hope, plugin de efeito</title>
+<meta name="description" content="O hope grava o som que está passando, congela e transforma com granular, chorus, delay e reverb ligados por cabos. VST3 grátis para Windows, com 12 presets para ouvir aqui.">
+<meta property="og:title" content="hope, plugin de efeito">
+<meta property="og:description" content="Grava o som que está passando, congela e toca em cima. VST3 grátis, código aberto.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://pakenome.github.io/hope/capa.png">
+<meta name="theme-color" content="#060c2c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23ffd82a' stroke='%23111' stroke-width='7'/%3E%3Ccircle cx='50' cy='50' r='30' fill='%23fffbea' stroke='%23111' stroke-width='4'/%3E%3Cpath d='M50 20v60M24 35l52 30M24 65l52-30' stroke='%23111' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header>
+  <a class="marca" href="#ouvir">hope</a>
+  <button id="tocarTopo" class="mini" type="button"><span class="ico" aria-hidden="true"></span><span id="nomeTopo">NEBLINA</span></button>
+  <nav aria-label="Seções"><a href="#presets">Presets</a><a href="#caixas">Caixas</a><a href="#baixar">Baixar</a></nav>
+</header>
+
+<main>
+<svg id="cabo" aria-hidden="true"><path/><path class="pulso"/></svg>
+
+<section class="faixa abre" id="ouvir">
+  <div class="dentro duas">
+    <div class="fala">
+      <i class="plugue" data-plugue></i>
+      <h1>Grava o som que está passando. Congela. Toca em cima.</h1>
+      <p>O hope é um efeito para o FL Studio: ele captura o áudio do canal e o desmancha em grãos, coro, eco e reverb, ligados por cabos que você puxa.</p>
+      <p class="acoes"><a class="botao" href="https://github.com/Pakenome/hope/releases/download/v0.2.0/hope-windows-vst3.zip">Baixar para Windows</a> <span>VST3 de 4 MB, grátis, versão de teste</span></p>
+    </div>
+
+    <div class="aparelho" id="aparelho">
+      <div class="topo"><button id="limao" type="button" aria-pressed="false" aria-label="Virar o plugin para ver os cabos"></button><span>hope</span></div>
+      <div class="linha-preset">
+        <button id="ant" type="button" aria-label="Preset anterior"><span class="ico volta"></span></button>
+        <strong id="nome" aria-live="polite">NEBLINA</strong>
+        <button id="prox" type="button" aria-label="Próximo preset"><span class="ico"></span></button>
+      </div>
+      <div class="palco">
+        <canvas id="portal" role="img" aria-label="Portal: anéis azuis e pretos que se mexem com o som"></canvas>
+        <div class="cortina" id="cortina"><svg id="patch" role="img" aria-label="Caixas e cabos do preset"></svg></div>
+      </div>
+      <p id="estado">Trecho de 15 segundos</p>
+      <div class="controles">
+        <button id="tocar" class="tocar" type="button"><i><span class="ico" aria-hidden="true"></span></i><span id="tocarTxt">Ouvir</span></button>
+        <div id="onda" role="slider" tabindex="0" aria-label="Posição no trecho" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"><canvas id="ondaCv"></canvas></div>
+        <label class="mix"><svg id="lua" viewBox="0 0 64 64" aria-hidden="true"></svg><input id="mix" type="range" min="0" max="100" value="72" aria-label="Mix: som limpo até só efeito"><span>MIX <output id="mixV">72%</output></span></label>
+      </div>
+      <p class="sig">made by Pakenome</p>
+    </div>
+  </div>
+</section>
+
+<section class="faixa" id="presets">
+  <div class="dentro">
+    <i class="plugue" data-plugue></i>
+    <h2>Doze presets para ouvir agora</h2>
+    <p class="intro">Todos recebem o mesmo pad com melodia. Cada flor é desenhada com o volume do áudio que você vai ouvir: o começo do trecho fica no meio, o fim na borda.</p>
+    <ol id="lista"></ol>
+  </div>
+</section>
+
+<section class="faixa" id="caixas">
+  <div class="dentro">
+    <i class="plugue" data-plugue></i>
+    <h2>Clique no limão e a parte de trás desce</h2>
+    <p class="intro">Atrás ficam as caixas. Puxe um cabo de uma bolinha até outra; se a ligação fosse fazer o som girar em loop infinito, o hope recusa.</p>
+    <p><a class="vira" id="vira" href="#ouvir"><span></span>Ver os cabos do preset</a></p>
+    <div class="caixas"><svg id="fios" aria-hidden="true"></svg><div id="efeitos"></div></div>
+  </div>
+</section>
+
+<section class="faixa saida" id="baixar">
+  <div class="dentro duas">
+    <div>
+      <i class="plugue" data-plugue></i>
+      <h2>Saída</h2>
+      <p class="intro">Versão 0.2.0, de teste. Os 12 presets estão prontos; a conferência completa dentro do FL Studio ainda está em andamento.</p>
+      <p class="acoes"><a class="botao" href="https://github.com/Pakenome/hope/releases/download/v0.2.0/hope-windows-vst3.zip">Baixar para Windows</a></p>
+      <p><a href="https://github.com/Pakenome/hope">Ver o código no GitHub</a>, onde também estão os passos para compilar no Linux (VST3, CLAP e standalone).</p>
+    </div>
+    <ol class="passos">
+      <li>Feche o FL Studio e descompacte o zip em <code>C:\Program Files\Common Files\VST3</code>.</li>
+      <li>Abra o FL e vá em <b>Options → Manage plugins → Find plugins</b>.</li>
+      <li>Coloque o <b>hope</b> num canal do mixer, como efeito.</li>
+      <li>Achou um estalo ou um preset mudo? <a href="https://github.com/Pakenome/hope/issues">Conte numa issue</a> com o nome do preset.</li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p class="assina"><span id="assina">made by Pakenome</span></p>
+  <p>Código aberto, GPL-3.0. Feito em Rust com <a href="https://github.com/robbert-vdh/nih-plug">nih-plug</a>.</p>
+</footer>
+
+<script src="presets.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
