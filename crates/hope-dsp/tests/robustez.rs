@@ -1,4 +1,4 @@
-//! Tarefa 1 — base do som: util (soft_clip, Smoother, tempo) e fontes de modulação (Lfo, Follower).
+//! Base do som: util (soft_clip, Smoother, tempo) e fontes de modulação (Lfo, Follower).
 
 use hope_dsp::*;
 

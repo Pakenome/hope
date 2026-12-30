@@ -1,4 +1,4 @@
-//! Tarefa 5: Resample (captura/congela) e Vintage.
+//! Resample (captura/congela) e Vintage.
 
 mod common;
 use common::*;

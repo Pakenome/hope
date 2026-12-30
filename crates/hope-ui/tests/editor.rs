@@ -1,4 +1,4 @@
-//! Testes da Tarefa 12: a cortina e o editor inteiro rodando sem janela (egui "headless").
+//! A cortina e o editor inteiro rodando sem janela (egui "headless").
 
 use hope_graph::{presets, Patch};
 use hope_ui::{

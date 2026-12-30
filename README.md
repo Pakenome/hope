@@ -15,7 +15,7 @@
   <b>VST3</b> · <b>CLAP</b> · <b>Standalone</b> &nbsp;|&nbsp; FL Studio · Carla · Bitwig · Reaper · VCV Rack (via JACK)
 </p>
 
-<p align="center"><sub>⚠️ Versão de teste. A imagem acima é o protótipo do visual, e a v1 ainda está sendo terminada. Veja o <a href="#andamento">andamento</a>.</sub></p>
+<p align="center"><sub>⚠️ Versão de teste. A imagem acima é o protótipo do visual. Veja o <a href="#andamento">andamento</a>.</sub></p>
 
 ---
 
@@ -37,7 +37,7 @@ O hope tem duas telas. Para trocar entre elas, clique no **limão**.
 - Ligações que fariam o som entrar em loop infinito são recusadas.
 - Clique com o botão direito num knob para ligá-lo ao **X**, ao **Y** ou a uma das **8 macros**, que você automatiza no FL.
 
-Vem com **12 presets** prontos, e você pode salvar os seus.
+Vem com **12 presets** prontos, e você pode salvar os seus: Neblina, Vidro Quebrado, Coro Distante, Fita Derretendo, Garoa, Maré, Telha de Zinco, Igreja Submersa, Disco Riscado, Vaga-lume, Respiro e Dois Sóis.
 
 O visual de referência está em [`docs/design/prototipo-hope.html`](docs/design/prototipo-hope.html). Baixe o arquivo e abra no navegador para mexer.
 
@@ -88,6 +88,9 @@ Os plugins saem em `target/bundled/`. A primeira compilação demora (uns 20 min
 cargo test -p hope-dsp --release     # efeitos
 cargo test -p hope-graph --release   # cabos, presets e motor
 cargo test -p hope-ui --release      # tela
+cargo test -p hope --release         # plugin
+cargo bench -p hope --bench cpu      # CPU de cada preset
+cargo run -p hope --example render_presets --release   # um WAV por preset, em demo-out/presets/
 ```
 
 ---
@@ -111,11 +114,13 @@ cargo test -p hope-ui --release      # tela
 |---|---|
 | Design e protótipo | ✅ pronto |
 | Esqueleto (carrega no FL e no Carla, VST3/CLAP, build de Windows) | ✅ pronto |
-| Cabos, presets e motor de tempo real | ✅ pronto, com 40 testes |
+| Cabos, presets e motor de tempo real | ✅ pronto, com 42 testes |
 | Efeitos (resample, granular, chorus, delay, reverb, vintage) | ✅ pronto, com 41 testes |
 | Tela (portal, knobs, cortina, parte de trás) | ✅ pronto, com 30 testes |
 | Juntar tudo no plugin (parâmetros do FL, estado salvo, presets do usuário) | ✅ pronto, passa no pluginval |
-| Os outros 9 presets, teste de CPU, validação final | ⏳ a fazer |
+| 12 presets de fábrica | ✅ pronto |
+| CPU (48 kHz, blocos de 256, sem a tela) | ✅ até 3% de um núcleo por preset (meta: 15%) |
+| Teste no FL Studio ([roteiro](docs/teste-no-fl.md)) e pluginval da v0.2.0 | ⏳ a fazer |
 
 ---
 

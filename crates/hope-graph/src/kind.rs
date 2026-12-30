@@ -1,3 +1,4 @@
+//! Tipos de caixa e a tabela de knobs (não mudar a ordem: os projetos salvos dependem dela).
 
 use serde::{Deserialize, Serialize};
 

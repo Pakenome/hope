@@ -1,5 +1,4 @@
 //! hope-graph — o patch (caixas, cabos, presets) e o motor que executa o patch.
-//!
 
 pub mod engine;
 pub mod kind;

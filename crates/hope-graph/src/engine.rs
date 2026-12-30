@@ -1,7 +1,7 @@
 //! O motor de tempo real: `compile()` transforma um `Patch` num `CompiledPatch` (fora da thread de
 //! áudio) e o `Engine` o executa sem alocar e sem travar.
 //!
-//! Regras (plano, Tarefa 8):
+//! Regras:
 //! - a entrada de cada caixa **soma** todos os cabos que chegam; sem cabo = silêncio;
 //! - caixa cuja saída não chega à SAÍDA não é processada;
 //! - knob efetivo = `clamp(base_ou_link + Σ amount·fonte, 0, 1)`, com `base_ou_link = min + (max-min)·fonte_link`

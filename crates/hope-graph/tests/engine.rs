@@ -1,4 +1,4 @@
-//! Tarefa 8 — motor de tempo real.
+//! Motor de tempo real.
 
 use assert_no_alloc::{assert_no_alloc, reset_violation_count, violation_count, AllocDisabler};
 use hope_dsp::{CaptureState, ProcessCtx};
@@ -470,4 +470,41 @@ fn garbage_input_never_produces_nan() {
         assert!(l2.iter().chain(&r2).all(|v| v.is_finite()));
     }
     assert!(l.iter().chain(&r).all(|v| v.is_finite()));
+}
+
+/// Anti-meta da v1: "abrir um preset de fábrica e ele soar mudo". Vale também com a captura congelada.
+#[test]
+fn no_factory_preset_is_silent() {
+    for p in presets::all() {
+        let (mut e, _h) = Engine::new(&p, 48000.0, 256);
+        let mut g = GlobalControls { x: p.xy.0, y: p.xy.1, vintage: p.vintage, ..GlobalControls::default() };
+        let mut c = ctx(48000.0);
+        let mut n = Noise(21);
+        let (mut free, mut frozen) = (0.0f64, 0.0f64);
+        let blocks = 48000 * 12 / 256;
+        for blk in 0..blocks {
+            let t = blk as f32 / blocks as f32;
+            g.capture = if t < 0.25 {
+                CaptureState::Free
+            } else if t < 0.5 {
+                CaptureState::Recording
+            } else {
+                CaptureState::Frozen
+            };
+            let mut l: Vec<f32> = (0..256).map(|_| n.next() * 0.3).collect();
+            let mut r = l.clone();
+            e.process(&c, &g, &mut l, &mut r);
+            advance(&mut c, 256);
+            let sum: f64 = l.iter().chain(&r).map(|v| (*v as f64).powi(2)).sum();
+            if t < 0.5 {
+                free += sum;
+            } else {
+                frozen += sum;
+            }
+        }
+        for (state, sum) in [("livre", free), ("congelado", frozen)] {
+            let rms = (sum / (blocks as f64 * 256.0)).sqrt();
+            assert!(rms > 0.01, "{} ({state}): RMS {rms}", p.name);
+        }
+    }
 }

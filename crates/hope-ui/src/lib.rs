@@ -2,7 +2,7 @@
 //!
 //! Ponto de entrada: [`draw_editor`], chamado a cada quadro pelo editor do plugin.
 //!
-//! # Como o plugin liga a tela (Tarefa 13)
+//! # Como o plugin liga a tela
 //!
 //! ```ignore
 //! // build (uma vez por janela):   hope_ui::theme::install_fonts(ctx);

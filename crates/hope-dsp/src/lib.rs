@@ -1,7 +1,6 @@
 //! hope-dsp — o som do hope, em Rust puro (sem nih-plug).
 //!
-//! listados no plano (util, modsrc, delay, chorus, reverb, granular, resample, vintage)
-//! e os declara aqui, sem mudar as assinaturas abaixo.
+//! Cada caixa de som implementa [`SoundNode`]; LFO e Segue Volume ficam em `modsrc`.
 
 /// Informações do host para um bloco de áudio.
 #[derive(Clone, Copy, Debug, PartialEq)]

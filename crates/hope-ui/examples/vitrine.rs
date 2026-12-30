@@ -14,7 +14,7 @@
 //! - `HOPE_VITRINE_EXIT=8`   fecha sozinha depois de 8 s (imprime as medições no terminal).
 //!
 //! No canto de baixo aparece `quadros/s · tempo por quadro` (tempo de CPU do `draw_editor`).
-//! Também é como a Tarefa 13 pode aplicar o `WindowRequest` (ver `apply_size`).
+//! Também é como o plugin pode aplicar o `WindowRequest` (ver `apply_size`).
 
 use hope_graph::presets;
 use hope_ui::{
@@ -183,7 +183,7 @@ impl VitrineUi {
                     *self.shared.reference.write().unwrap() = p.clone();
                     *self.shared.patch.write().unwrap() = p;
                 }
-                UiEvent::SavePreset => println!("salvar preset (a Tarefa 13 pergunta o nome)"),
+                UiEvent::SavePreset => println!("salvar preset "),
             }
         }
     }

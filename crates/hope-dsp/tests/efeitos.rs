@@ -1,4 +1,4 @@
-//! Tarefas 2–4: Delay, Chorus, Reverb e Granular.
+//! Delay, Chorus, Reverb e Granular.
 
 mod common;
 use common::*;

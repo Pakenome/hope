@@ -68,7 +68,7 @@ pub fn run_checked<N: SoundNode>(
     }
 }
 
-/// Teste de tortura genérico (Tarefas 2–5).
+/// Teste de tortura genérico.
 pub fn torture<N: SoundNode + Default>() {
     torture_with(N::default, |_, _| {});
 }

@@ -1,4 +1,4 @@
-//! Tarefa 7 — patch, regras dos cabos e presets.
+//! Patch, regras dos cabos e presets.
 
 use hope_graph::{presets, LinkSource, ModuleId, ModuleKind, Patch, PatchError, MAX_MODULES, PATCH_VERSION};
 
@@ -351,4 +351,31 @@ fn new_patch_has_input_and_output_only() {
     assert_eq!(p.validate(), Ok(()));
     assert!(!p.has_resample());
     assert!(presets::neblina().has_resample());
+}
+
+#[test]
+fn twelve_factory_presets_are_complete() {
+    let all = presets::all();
+    assert_eq!(all.len(), 12);
+    for (i, p) in all.iter().enumerate() {
+        assert_eq!(p.validate(), Ok(()), "{}", p.name);
+        assert!(all[..i].iter().all(|o| o.name != p.name), "nome repetido: {}", p.name);
+        for source in [LinkSource::X, LinkSource::Y] {
+            assert!(p.links.iter().any(|l| l.source == source), "{}: {source:?} solto", p.name);
+        }
+        assert!(!p.mods.is_empty(), "{}: sem movimento", p.name);
+        // Os três do protótipo mantêm as posições originais; os outros não podem ter caixas sobrepostas.
+        for (k, a) in p.modules.iter().enumerate().filter(|_| i >= 3) {
+            let (aw, ah) = a.kind.size();
+            assert!(a.pos.0 >= 0.0 && a.pos.0 + aw <= hope_graph::AREA_WIDTH, "{}: {:?} fora da largura", p.name, a.kind);
+            for b in &p.modules[..k] {
+                let (bw, bh) = b.kind.size();
+                let apart = a.pos.0 >= b.pos.0 + bw
+                    || b.pos.0 >= a.pos.0 + aw
+                    || a.pos.1 >= b.pos.1 + bh
+                    || b.pos.1 >= a.pos.1 + ah;
+                assert!(apart, "{}: {:?} em cima de {:?}", p.name, a.kind, b.kind);
+            }
+        }
+    }
 }

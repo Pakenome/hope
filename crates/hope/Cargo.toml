@@ -22,3 +22,10 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 rtrb = { workspace = true }
 dirs = { workspace = true }
+
+[dev-dependencies]
+hound = { workspace = true }
+
+[[bench]]
+name = "cpu"
+harness = false
